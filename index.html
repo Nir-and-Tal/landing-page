@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>FinHawk — Stock & crypto alerts in Telegram</title>
+<meta name="description" content="Price, percent, moving-average and volume alerts on stocks and crypto — delivered the second your setup hits, straight into Telegram. Free to start, no signup." />
+<meta name="theme-color" content="#07101e" />
+
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+<!-- Open Graph -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="FinHawk — Stock & crypto alerts in Telegram" />
+<meta property="og:description" content="Price, percent, moving-average and volume alerts that fire the second your setup hits — delivered inside Telegram." />
+<meta property="og:image" content="assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:site_name" content="FinHawk" />
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="FinHawk — Stock & crypto alerts in Telegram" />
+<meta name="twitter:description" content="Alerts that fire the second your setup hits, straight into Telegram." />
+<meta name="twitter:image" content="assets/og-image.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200;12..96,300;12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+/* ─────────────────────────────────────────── TOKENS ── */
+:root{
+  --bg:        #07101e;
+  --bg-2:      #0c1a2e;
+  --ink:       #f1ecdf;
+  --ink-dim:   rgba(241,236,223,.62);
+  --ink-mute:  rgba(241,236,223,.38);
+  --hair:      rgba(241,236,223,.10);
+  --hair-2:    rgba(241,236,223,.06);
+  --gold:      #c9a35f;
+  --gold-hot:  #e6c07a;
+  --up:        #7fc996;
+  --down:      #e07a7a;
+
+  --maxw: 1180px;
+
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body:    'Bricolage Grotesque', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+html{ scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+
+body{
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01","cv11","tnum";
+  overflow-x: hidden;
+}
+
+/* atmosphere: deep glow + faint grid */
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(70% 50% at 80% -10%, rgba(201,163,95,.13), transparent 60%),
+    radial-gradient(60% 50% at 8% 20%, rgba(36,76,137,.30), transparent 65%),
+    radial-gradient(80% 60% at 50% 110%, rgba(201,163,95,.06), transparent 70%);
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.35;
+  background-image:
+    linear-gradient(to right, var(--hair-2) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hair-2) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 80%);
+}
+
+main,nav,footer,section{ position:relative; z-index:1; }
+
+.wrap{
+  width:100%; max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+@media(min-width:768px){ .wrap{ padding: 0 40px; } }
+
+a{ color:inherit; text-decoration:none; }
+
+/* ─────────────────────────────────────────── BUTTONS ── */
+.btn{
+  --bg: var(--ink);
+  --fg: #0a0f1a;
+  display:inline-flex; align-items:center; gap:10px;
+  padding: 14px 22px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.005em;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .25s ease, background .2s ease;
+  box-shadow: 0 14px 30px -16px rgba(0,0,0,.6);
+  position: relative;
+  white-space: nowrap;
+}
+.btn:hover{ transform: translateY(-1px); box-shadow: 0 20px 42px -18px rgba(0,0,0,.7); }
+.btn:focus-visible{ outline: 2px solid var(--gold-hot); outline-offset: 3px; }
+.btn.btn-gold{
+  --bg: #d4ae66;
+  --fg: #1a1207;
+}
+.btn.btn-gold:hover{ --bg: #dfbb78; }
+.btn.btn-gold .pp path{ fill: #1a1207; }
+.btn.btn-ghost{
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--hair);
+  box-shadow: none;
+}
+.btn.btn-ghost:hover{ background: rgba(241,236,223,.04); }
+.btn.btn-sm{ padding: 9px 16px; font-size: 13.5px; }
+
+.paperplane{
+  display:inline-block; width:18px; height:18px;
+}
+
+/* ─────────────────────────────────────────── NAV ── */
+.nav{
+  position: fixed; top:0; left:0; right:0; z-index: 50;
+  transition: background .25s ease, border-color .25s ease, backdrop-filter .25s ease;
+  border-bottom: 1px solid transparent;
+}
+.nav.scrolled{
+  background: rgba(7,16,30,.72);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom-color: var(--hair);
+}
+.nav-inner{
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 16px 0;
+}
+.brand{ display:flex; align-items:center; gap:10px; }
+.brand-mark{
+  width: 34px; height: 34px;
+  display:grid; place-items:center;
+  flex-shrink:0;
+}
+.brand-mark img{ width:100%; height:100%; object-fit:contain; display:block; filter: drop-shadow(0 2px 8px rgba(0,0,0,.4)); }
+.brand-name{
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.brand-name .fin{ color: var(--ink); }
+.brand-name .hawk{ color: var(--gold-hot); }
+
+@media (max-width: 480px){
+  .btn.cta-nav{ padding: 10px 14px; font-size: 13px; }
+  .btn.cta-nav .handle{ display:none; }
+}
+
+/* ─────────────────────────────────────────── HERO ── */
+.hero{
+  padding: 120px 0 70px;
+  position: relative;
+}
+@media(min-width:900px){ .hero{ padding: 160px 0 120px; } }
+
+/* Large hawk crest watermark behind hero */
+.hero-hawk{
+  position:absolute;
+  right: -8%;
+  top: 50%;
+  transform: translateY(-46%);
+  width: clamp(420px, 60vw, 820px);
+  height: auto;
+  opacity: .08;
+  pointer-events:none;
+  z-index: 0;
+}
+@media(max-width:899px){
+  .hero-hawk{
+    right: -30%;
+    top: 4%;
+    transform: none;
+    width: clamp(360px, 95vw, 600px);
+    opacity: .07;
+  }
+}
+
+.hero-grid{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap: 48px;
+  align-items:center;
+  position: relative;
+  z-index: 1;
+}
+@media(min-width:900px){
+  .hero-grid{
+    grid-template-columns: 1.05fr .95fr;
+    gap: 64px;
+  }
+}
+
+.eyebrow{
+  display:inline-flex; align-items:center; gap:14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.eyebrow::before{
+  content:"";
+  width: 26px;
+  height: 1px;
+  background: var(--gold);
+  opacity: .7;
+}
+.eyebrow .dot{
+  width:5px; height:5px; border-radius:50%;
+  background: var(--up);
+  box-shadow: 0 0 0 3px rgba(127,201,150,.16);
+  animation: livepulse 3.4s ease-in-out infinite;
+}
+@keyframes livepulse{
+  0%,100%{ box-shadow: 0 0 0 3px rgba(127,201,150,.10); }
+  50%   { box-shadow: 0 0 0 5px rgba(127,201,150,.20); }
+}
+
+h1.hero-title{
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: clamp(44px, 7.4vw, 88px);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  margin: 22px 0 24px;
+  color: var(--ink);
+  text-wrap: balance;
+}
+h1.hero-title b{
+  font-weight: 800;
+  color: var(--gold-hot);
+}
+h1.hero-title em{
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--ink);
+}
+
+.hero-sub{
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink-dim);
+  max-width: 36ch;
+  margin: 0 0 32px;
+}
+
+.hero-cta-row{
+  display:flex; align-items:center; gap: 14px; flex-wrap:wrap;
+}
+
+.trust-line{
+  margin-top: 22px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-mute);
+  letter-spacing: 0.05em;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.trust-line .sep{ opacity:.5; }
+
+/* ── Hero reveal ── */
+.reveal{ opacity:0; transform: translateY(10px); animation: reveal 1.1s cubic-bezier(.2,.7,.2,1) forwards; }
+.reveal.d1{ animation-delay: .08s; }
+.reveal.d2{ animation-delay: .22s; }
+.reveal.d3{ animation-delay: .36s; }
+.reveal.d4{ animation-delay: .50s; }
+.reveal.d5{ animation-delay: .66s; }
+.reveal.d6{ animation-delay: .82s; }
+@keyframes reveal{ to{ opacity:1; transform:none; } }
+
+/* ── Chat mock ── */
+.hero-copy{ min-width: 0; }
+.mock-wrap{ position:relative; min-width: 0; }
+.mock-bg{
+  position:absolute; inset: -30px -10px;
+  border-radius: 28px;
+  background:
+    radial-gradient(60% 50% at 60% 40%, rgba(201,163,95,.18), transparent 70%),
+    radial-gradient(50% 50% at 30% 80%, rgba(36,76,137,.32), transparent 70%);
+  filter: blur(20px);
+  z-index: 0;
+  pointer-events:none;
+}
+.mock{
+  position:relative;
+  background: #0e1a2c;
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  padding: 16px 14px 18px;
+  z-index: 1;
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.7);
+}
+.mock-header{
+  display:flex; align-items:center; gap:12px;
+  padding: 4px 6px 14px;
+  border-bottom: 1px solid var(--hair);
+}
+.mock-avatar{
+  width:42px; height:42px; border-radius:50%;
+  background: #1f4f8b;
+  overflow:hidden; flex-shrink:0;
+  display:grid; place-items:center;
+}
+.mock-avatar img{ width: 76%; height: 76%; object-fit:contain; display:block; }
+.mock-meta{ display:flex; flex-direction:column; line-height:1.2; }
+.mock-name{ font-weight: 700; font-size: 14.5px; }
+.mock-status{ font-size: 12px; color: var(--ink-mute); font-family: var(--font-mono); letter-spacing:.04em; }
+.mock-time{
+  margin-left:auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  letter-spacing:.03em;
+}
+
+.mock-stream{ padding: 16px 4px 4px; display:flex; flex-direction:column; gap: 12px; }
+
+.bubble{
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 12px 14px 10px;
+  background: #182533;
+  border: 1px solid rgba(241,236,223,.05);
+  border-radius: 14px 14px 14px 4px;
+  box-shadow: 0 14px 30px -22px rgba(0,0,0,.8);
+  position:relative;
+}
+.bubble.fired{
+  background: #182533;
+  border-color: rgba(201,163,95,.30);
+  animation: bubblePulse 4.8s ease-in-out infinite;
+}
+@keyframes bubblePulse{
+  0%,100%{ box-shadow: 0 14px 30px -22px rgba(0,0,0,.8), 0 0 0 0 rgba(201,163,95,0); }
+  40%{ box-shadow: 0 14px 30px -22px rgba(0,0,0,.8), 0 0 0 5px rgba(201,163,95,.06); }
+}
+.bubble-head{
+  display:flex; align-items:center; gap:8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--gold-hot);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.bubble-head .tag{
+  padding: 2px 7px; border-radius: 4px;
+  background: rgba(201,163,95,.14);
+  border: 1px solid rgba(201,163,95,.25);
+}
+.bubble-title{
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -.01em;
+  display:flex; align-items:baseline; gap: 8px; flex-wrap:wrap;
+}
+.tkr{
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: .02em;
+  color: var(--ink);
+  padding: 1px 6px;
+  background: rgba(241,236,223,.06);
+  border-radius: 4px;
+}
+.arrow-up{ color: var(--up); font-weight:700; }
+.bubble-body{
+  font-size: 13.5px;
+  color: var(--ink-dim);
+  margin-top: 6px;
+  display:grid; grid-template-columns: auto 1fr; gap: 4px 14px;
+  font-family: var(--font-mono);
+}
+.bubble-body .k{ color: var(--ink-mute); letter-spacing:.04em; }
+.bubble-body .v{ color: var(--ink); }
+.bubble-body .v.up{ color: var(--up); }
+.bubble-foot{
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-mute);
+  display:flex; align-items:center; gap:8px;
+  letter-spacing: .05em;
+}
+.bubble-foot .live{
+  width:5px; height:5px; border-radius:50%; background: var(--up);
+  box-shadow: 0 0 0 3px rgba(127,201,150,.14);
+  animation: livepulse 3.4s ease-in-out infinite;
+}
+.bubble-tail{ display:none; }
+
+.bubble.user{
+  align-self: flex-end;
+  background: var(--bg-2);
+  border: 1px solid var(--hair);
+  border-radius: 14px 14px 4px 14px;
+  font-size: 13.5px;
+  color: var(--ink-dim);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+}
+.bubble.user .bubble-tail{ display:none; }
+
+/* Inline sparkline inside the fired alert */
+.bubble-chart{
+  margin: 10px 0 4px;
+  height: 56px;
+  border-radius: 6px;
+  background: rgba(7,16,30,.5);
+  border: 1px solid rgba(241,236,223,.05);
+  position: relative;
+  overflow: hidden;
+}
+.bubble-chart svg{ display:block; width:100%; height:100%; }
+.bubble-chart .level-label{
+  position:absolute; right:8px; top:4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: .05em;
+  color: var(--ink-mute);
+}
+
+/* Inline keyboard buttons (Telegram bot style) */
+.bubble-kb{
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.bubble-kb .kb{
+  display:flex; align-items:center; justify-content:center;
+  padding: 9px 8px;
+  background: rgba(241,236,223,.04);
+  border: 1px solid rgba(241,236,223,.06);
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 12.5px;
+  color: #7fb6e0;
+  letter-spacing: -.005em;
+  transition: background .15s ease;
+  cursor: default;
+}
+.bubble-kb .kb.wide{ grid-column: 1 / -1; }
+.bubble-kb .kb:hover{ background: rgba(127,182,224,.08); }
+
+/* Telegram read-receipt (double check) */
+.tg-read{
+  display:inline-flex; align-items:center; gap:1px;
+  margin-left: 4px;
+  color: #6db8e8;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: -.06em;
+}
+.tg-read svg{ width: 14px; height: 11px; }
+
+/* tape under mock */
+.tape{
+  margin-top: 22px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: rgba(7,16,30,.6);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow: hidden;
+  position: relative;
+}
+.tape::before, .tape::after{
+  content:""; position:absolute; top:0; bottom:0; width:48px; z-index:2; pointer-events:none;
+}
+.tape::before{ left:0; background: linear-gradient(to right, var(--bg) 0%, transparent 100%); }
+.tape::after{  right:0; background: linear-gradient(to left,  var(--bg) 0%, transparent 100%); }
+.tape-track{
+  display:flex; gap: 28px; padding: 10px 0;
+  white-space: nowrap;
+  animation: tape 72s linear infinite;
+  width: max-content;
+}
+.tape-item{ display:inline-flex; gap:8px; align-items:baseline; }
+.tape-sym{ color: var(--ink); font-weight:500; }
+.tape-px { color: var(--ink-dim); }
+.tape-chg.up   { color: var(--up); }
+.tape-chg.down { color: var(--down); }
+@keyframes tape{ from{ transform: translateX(0); } to{ transform: translateX(-50%); } }
+
+
+/* ─────────────────────────────────────────── SECTION HEADER ── */
+.section{ padding: 90px 0; }
+@media(min-width:900px){ .section{ padding: 130px 0; } }
+
+.sec-title{
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: clamp(34px, 5vw, 56px);
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  margin: 14px 0 0;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.sec-title b{ font-weight: 800; }
+.sec-title em{ font-family: var(--font-display); font-style: italic; font-weight: 300; color: var(--ink); }
+.sec-intro{
+  color: var(--ink-dim);
+  margin: 18px 0 0;
+  max-width: 52ch;
+  font-size: 16px;
+}
+
+/* ─────────────────────────────────────────── HOW IT WORKS ── */
+.howit-head{ margin-bottom: 56px; }
+
+.steps{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  counter-reset: step;
+}
+@media(min-width:760px){
+  .steps{ grid-template-columns: repeat(3, 1fr); gap: 24px; }
+}
+
+.step{
+  position:relative;
+  padding: 28px 22px 26px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(18,36,65,.42), rgba(8,17,32,.42));
+  transition: border-color .25s ease, transform .25s ease;
+}
+.step:hover{ border-color: rgba(201,163,95,.35); transform: translateY(-2px); }
+
+.step-num{
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: .15em;
+}
+.step-illust{
+  height: 110px;
+  margin: 14px 0 18px;
+  display:grid; place-items:center;
+}
+.step-illust svg{ display:block; width:100%; height:100%; }
+.step-title{
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -.015em;
+  margin: 0 0 8px;
+}
+.step-copy{
+  font-size: 14.5px;
+  color: var(--ink-dim);
+  margin: 0;
+}
+
+/* ─────────────────────────────────────────── ALERT TYPES ── */
+.types-head{ margin-bottom: 56px; }
+.types{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media(min-width:760px){
+  .types{ grid-template-columns: 1fr 1fr; gap: 18px; }
+}
+
+.tile{
+  position:relative;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(18,36,65,.45), rgba(8,17,32,.62));
+  padding: 30px 26px 26px;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+  min-height: 230px;
+  transition: border-color .3s ease, transform .3s ease;
+}
+.tile:hover{ border-color: rgba(201,163,95,.32); transform: translateY(-2px); }
+.tile-kind{
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--gold);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  display:inline-flex; align-items:baseline; gap: 10px;
+}
+.tile-kind .idx{ color: var(--ink-mute); }
+.tile-title{
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -.02em;
+  margin: 8px 0 8px;
+}
+.tile-desc{
+  font-size: 14.5px;
+  color: var(--ink-dim);
+  margin: 0 0 16px;
+  max-width: 38ch;
+}
+.tile-eg{
+  margin-top: auto;
+  border-top: 1px dashed var(--hair);
+  padding-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+  display:flex; align-items:center; gap: 10px; flex-wrap:wrap;
+  letter-spacing: .01em;
+}
+.tile-eg .sym{ color: var(--ink); }
+.tile-eg .arrow{ color: var(--gold-hot); }
+.tile-eg .val{ color: var(--gold-hot); }
+.tile-eg .up{ color: var(--up); }
+.tile-eg .down{ color: var(--down); }
+.tile-eg .muted{ color: var(--ink-mute); }
+.tile-spark{
+  position:absolute;
+  right:-20px; bottom:-20px;
+  width: 230px; height: 130px;
+  opacity:.4;
+  pointer-events:none;
+}
+
+/* ─────────────────────────────────────────── TRUST + FAQ ── */
+.trust-strip{
+  margin-bottom: 56px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: rgba(7,16,30,.55);
+  display:grid;
+  grid-template-columns: 1fr;
+  overflow:hidden;
+}
+@media(min-width:760px){
+  .trust-strip{ grid-template-columns: repeat(4, 1fr); }
+}
+.trust-cell{
+  padding: 22px 22px;
+  border-top: 1px solid var(--hair);
+  display:flex; flex-direction:column; gap: 8px;
+}
+.trust-cell:first-child{ border-top: none; }
+@media(min-width:760px){
+  .trust-cell{ border-top: none; border-left: 1px solid var(--hair); }
+  .trust-cell:first-child{ border-left: none; }
+}
+.trust-icon{
+  width:22px; height:22px; color: var(--gold);
+}
+.trust-h{
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14.5px;
+  letter-spacing: -.005em;
+}
+.trust-p{
+  font-size: 13.5px;
+  color: var(--ink-dim);
+  margin: 0;
+}
+
+/* FAQ */
+.faq{
+  display:flex; flex-direction:column;
+  border-top: 1px solid var(--hair);
+}
+.faq-item{
+  border-bottom: 1px solid var(--hair);
+}
+.faq-q{
+  width:100%;
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  background: transparent; border: none; color: inherit;
+  text-align:left;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -.01em;
+  padding: 22px 0;
+  cursor: pointer;
+}
+.faq-q:hover{ color: var(--gold-hot); }
+.faq-q .plus{
+  width: 22px; height: 22px; flex-shrink:0;
+  position: relative;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  transition: transform .3s ease, border-color .25s ease;
+}
+.faq-q .plus::before, .faq-q .plus::after{
+  content:""; position:absolute; background: var(--ink);
+  left:50%; top:50%; transform: translate(-50%,-50%);
+}
+.faq-q .plus::before{ width: 10px; height: 1.5px; }
+.faq-q .plus::after { width: 1.5px; height: 10px; transition: transform .3s ease; }
+.faq-item.open .faq-q .plus{ transform: rotate(180deg); border-color: var(--gold); }
+.faq-item.open .faq-q .plus::after{ transform: translate(-50%,-50%) scaleY(0); }
+.faq-a{
+  max-height: 0; overflow:hidden;
+  transition: max-height .35s ease;
+}
+.faq-item.open .faq-a{ max-height: 260px; }
+.faq-a-inner{
+  padding: 0 0 24px;
+  color: var(--ink-dim);
+  font-size: 15px;
+  max-width: 62ch;
+}
+
+/* ─────────────────────────────────────────── FINAL CTA ── */
+.finalcta{
+  padding: 100px 0 110px;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  background:
+    radial-gradient(60% 70% at 50% 0%, rgba(201,163,95,.16), transparent 70%),
+    radial-gradient(50% 50% at 50% 100%, rgba(36,76,137,.20), transparent 70%);
+}
+.finalcta-inner{
+  text-align: center;
+  display:flex; flex-direction:column; align-items:center;
+  gap: 28px;
+}
+.finalcta-title{
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: clamp(40px, 6.5vw, 80px);
+  letter-spacing: -.035em;
+  line-height: 0.98;
+  margin: 0;
+  max-width: 14ch;
+  text-wrap: balance;
+}
+.finalcta-title b{ font-weight: 800; }
+.finalcta-title em{ font-family: var(--font-display); font-style: italic; font-weight: 300; color: var(--ink); }
+.finalcta-sub{
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .15em;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+}
+.finalcta .hawk-watermark{
+  position:absolute;
+  width: clamp(360px, 80vw, 760px);
+  height: auto;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: .10;
+  pointer-events: none;
+  z-index: 0;
+}
+.finalcta .finalcta-inner{ position:relative; z-index:1; }
+.qr-block{
+  display:none;
+  flex-direction:column; align-items:center; gap: 12px;
+  margin-top: 8px;
+}
+@media(min-width:768px){ .qr-block{ display:flex; } }
+.qr-frame{
+  width: 180px; height: 180px;
+  border: 1px solid rgba(241,236,223,.18);
+  border-radius: 14px;
+  padding: 12px;
+  background: #ffffff;
+  display:grid; place-items:center;
+  transition: transform .25s ease, box-shadow .25s ease;
+  box-shadow: 0 16px 40px -18px rgba(0,0,0,.7);
+}
+.qr-frame:hover{ transform: translateY(-2px); box-shadow: 0 22px 50px -18px rgba(201,163,95,.4); }
+.qr-frame img{ width:100%; height:100%; object-fit: contain; display:block; }
+.qr-label{
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+/* ─────────────────────────────────────────── FOOTER ── */
+footer{
+  padding: 48px 0 60px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--ink-mute);
+}
+.footer-row{
+  display:flex; flex-direction:column; gap: 18px;
+  align-items: flex-start;
+}
+@media(min-width:760px){
+  .footer-row{ flex-direction:row; align-items:center; justify-content:space-between; }
+}
+.footer-links{ display:flex; gap: 22px; }
+.footer-links a:hover{ color: var(--ink); }
+.disclaimer{
+  margin-top: 22px;
+  max-width: 80ch;
+  color: var(--ink-mute);
+  line-height: 1.6;
+}
+
+/* ─────────────────────────────────────────── NARROW + MOBILE TUNING ── */
+@media (max-width: 640px){
+  .section{ padding: 70px 0; }
+  .hero{ padding: 110px 0 50px; }
+  .types-head, .howit-head{ margin-bottom: 36px; }
+  .trust-strip{ margin-bottom: 36px; }
+  .finalcta{ padding: 80px 0 90px; }
+  h1.hero-title{ margin: 18px 0 18px; }
+  .hero-sub{ font-size: 16px; margin-bottom: 26px; }
+  .tile{ padding: 22px 20px; min-height: 0; }
+  .tile-title{ font-size: 20px; }
+  .tile-spark{ width: 180px; height: 110px; right: -10px; bottom: -10px; }
+  .step{ padding: 24px 20px; }
+  .mock{ padding: 16px 14px 18px; }
+  .bubble{ max-width: 92%; }
+  .bubble-body{ grid-template-columns: 70px 1fr; column-gap: 8px; }
+  .qr-block{ display: none; }
+  footer{ padding: 36px 0 48px; }
+}
+@media (max-width: 420px){
+  .wrap{ padding: 0 20px; }
+  .nav-inner{ padding: 12px 0; }
+  .brand-mark{ width: 30px; height: 30px; }
+  .brand-name{ font-size: 16px; }
+  .btn{ padding: 12px 18px; font-size: 14px; }
+  .btn.btn-sm{ padding: 8px 14px; font-size: 12.5px; }
+  .trust-line{ font-size: 11px; gap: 8px; }
+  .mock-header{ gap: 10px; }
+  .mock-name{ font-size: 13.5px; }
+  .mock-status{ font-size: 11px; }
+  .mock-time{ font-size: 10.5px; }
+  .bubble-title{ font-size: 15.5px; }
+  .bubble-body{ font-size: 12.5px; }
+  .faq-q{ font-size: 16.5px; padding: 18px 0; gap: 16px; }
+  .faq-a-inner{ font-size: 14px; }
+  .finalcta-sub{ font-size: 11px; letter-spacing: .1em; }
+  .hero-cta-row{ gap: 10px; }
+  .hero-cta-row .btn.btn-ghost{ display:none; }
+}
+
+/* ─────────────────────────────────────────── A11Y ── */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation: none !important; transition: none !important; }
+}
+
+::selection{ background: var(--gold); color: #1a1207; }
+</style>
+</head>
+
+<body>
+
+<!-- ───────── NAV ───────── -->
+<nav class="nav" id="nav" aria-label="Primary">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="FinHawk home">
+      <span class="brand-mark"><img src="assets/finhawk-crest.png" alt="FinHawk" /></span>
+      <span class="brand-name"><span class="fin">Fin</span><span class="hawk">Hawk</span></span>
+    </a>
+    <a class="btn btn-sm btn-gold cta-nav" href="https://t.me/FinHawkBot" target="_blank" rel="noopener">
+      <svg class="paperplane" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 2.7 10.1c-.7.3-.7 1.3 0 1.6l4.8 1.7 1.8 5.6c.2.7 1.2.8 1.6.2l2.4-3.2 4.7 3.4c.6.4 1.4.1 1.6-.6l3.4-15c.2-.7-.6-1.4-1.5-1.3Z" fill="currentColor"/></svg>
+      Open in Telegram <span class="handle" style="opacity:.6">· @FinHawkBot</span>
+    </a>
+  </div>
+</nav>
+
+<main id="top">
+
+<!-- ───────── HERO ───────── -->
+<section class="hero">
+  <img class="hero-hawk" src="assets/finhawk-crest.png" alt="" aria-hidden="true" />
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow reveal d1"><span class="dot" aria-hidden="true"></span>Stocks &middot; ETFs &middot; Crypto</span>
+
+      <h1 class="hero-title">
+        <span class="reveal d2">Market moves,</span><br/>
+        <b class="reveal d3">straight to&nbsp;your&nbsp;chat.</b>
+      </h1>
+
+      <p class="hero-sub reveal d4">
+        Price, percent‑change, moving‑average and volume alerts that fire the second your setup hits — delivered inside Telegram.
+      </p>
+
+      <div class="hero-cta-row reveal d5">
+        <a class="btn btn-gold" href="https://t.me/FinHawkBot" target="_blank" rel="noopener">
+          <svg class="paperplane" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 2.7 10.1c-.7.3-.7 1.3 0 1.6l4.8 1.7 1.8 5.6c.2.7 1.2.8 1.6.2l2.4-3.2 4.7 3.4c.6.4 1.4.1 1.6-.6l3.4-15c.2-.7-.6-1.4-1.5-1.3Z" fill="currentColor"/></svg>
+          Open in Telegram
+        </a>
+        <a class="btn btn-ghost btn-sm" href="#how">See how it works</a>
+      </div>
+
+      <p class="trust-line reveal d6">
+        FREE <span class="sep">·</span> NO SIGNUP <span class="sep">·</span> WORKS IN TELEGRAM
+      </p>
+    </div>
+
+    <div class="mock-wrap reveal d4" aria-label="Sample FinHawk alert in Telegram">
+      <div class="mock-bg" aria-hidden="true"></div>
+      <div class="mock" role="img" aria-label="Telegram chat showing a FinHawk price alert for AAPL crossing $200">
+        <header class="mock-header">
+          <span class="mock-avatar"><img src="assets/finhawk-crest.png" alt="" /></span>
+          <span class="mock-meta">
+            <span class="mock-name">FinHawk Bot</span>
+            <span class="mock-status">bot · online</span>
+          </span>
+          <span class="mock-time">10:42 AM ET</span>
+        </header>
+
+        <div class="mock-stream">
+
+          <div class="bubble">
+            <div class="bubble-head">
+              <span>Alert created</span>
+              <span class="tag">PRICE</span>
+            </div>
+            <div class="bubble-title">Watching <span class="tkr">AAPL</span> cross $200.00</div>
+            <div class="bubble-foot">
+              <span class="live"></span> active · 24h cooldown
+              <span class="tg-read" aria-label="read"><svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 6 5 10 12 2"/><polyline points="6 10 17 2"/></svg></span>
+            </div>
+            <span class="bubble-tail" aria-hidden="true"></span>
+          </div>
+
+          <div class="bubble fired">
+            <div class="bubble-head">
+              <span>Target hit</span>
+              <span class="tag">PRICE ↑</span>
+            </div>
+            <div class="bubble-title">
+              <span class="tkr">AAPL</span> crossed $200.00 <span class="arrow-up">↑</span>
+            </div>
+            <div class="bubble-body">
+              <span class="k">last</span><span class="v">200.14</span>
+              <span class="k">chg</span><span class="v up">+1.82 (+0.92%)</span>
+              <span class="k">vol</span><span class="v">48.2M</span>
+            </div>
+
+            <div class="bubble-chart" aria-hidden="true">
+              <svg viewBox="0 0 220 56" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="sparkfill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#c9a35f" stop-opacity=".35"/>
+                    <stop offset="1" stop-color="#c9a35f" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="30" x2="220" y2="30" stroke="#f1ecdf" stroke-opacity=".22" stroke-dasharray="2 4"/>
+                <polyline points="0,46 22,44 44,40 66,42 88,38 110,36 132,32 154,32 176,28 198,22 220,18"
+                          fill="none" stroke="#e6c07a" stroke-width="1.5"/>
+                <polyline points="0,46 22,44 44,40 66,42 88,38 110,36 132,32 154,32 176,28 198,22 220,18 220,56 0,56"
+                          fill="url(#sparkfill)"/>
+                <circle cx="154" cy="32" r="2.5" fill="#e6c07a"/>
+                <circle cx="154" cy="32" r="5" fill="none" stroke="#e6c07a" stroke-opacity=".5"/>
+              </svg>
+              <span class="level-label">target $200.00</span>
+            </div>
+
+            <div class="bubble-kb" aria-hidden="true">
+              <span class="kb">· Manage alerts</span>
+              <span class="kb">· Delete</span>
+              <span class="kb wide">+ New alert</span>
+            </div>
+
+            <div class="bubble-foot">
+              <span class="live"></span> fired 10:42:08 AM ET
+              <span class="tg-read" aria-label="read"><svg viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 6 5 10 12 2"/><polyline points="6 10 17 2"/></svg></span>
+            </div>
+            <span class="bubble-tail" aria-hidden="true"></span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ticker tape -->
+      <div class="tape" aria-hidden="true">
+        <div class="tape-track" id="tape-track"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ───────── HOW IT WORKS ───────── -->
+<section class="section" id="how">
+  <div class="wrap">
+    <header class="howit-head">
+      <h2 class="sec-title">Three taps, then <em>silence</em> — until it&nbsp;matters.</h2>
+    </header>
+
+    <div class="steps">
+      <article class="step">
+        <span class="step-num">01</span>
+        <div class="step-illust" aria-hidden="true">
+          <!-- illustration: chat window opening -->
+          <svg viewBox="0 0 180 110">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#e6c07a"/>
+                <stop offset="1" stop-color="#c9a35f" stop-opacity=".4"/>
+              </linearGradient>
+            </defs>
+            <rect x="36" y="14" width="108" height="78" rx="10" fill="none" stroke="#c9a35f" stroke-opacity=".6" stroke-width="1.2"/>
+            <line x1="36" y1="30" x2="144" y2="30" stroke="#c9a35f" stroke-opacity=".4" stroke-width="1"/>
+            <circle cx="44" cy="22" r="2" fill="#c9a35f"/>
+            <rect x="44" y="40" width="56" height="10" rx="4" fill="url(#g1)" opacity=".55"/>
+            <rect x="80" y="56" width="56" height="10" rx="4" fill="#f1ecdf" opacity=".25"/>
+            <rect x="44" y="72" width="40" height="10" rx="4" fill="#f1ecdf" opacity=".15"/>
+            <path d="M150 60 L168 50 L162 64 L168 72 Z" fill="#c9a35f"/>
+          </svg>
+        </div>
+        <h3 class="step-title">Open the bot in Telegram</h3>
+        <p class="step-copy">One tap. No download, no signup, no setup — the bot greets you in your existing inbox.</p>
+      </article>
+
+      <article class="step">
+        <span class="step-num">02</span>
+        <div class="step-illust" aria-hidden="true">
+          <!-- illustration: ticker + alert type wizard -->
+          <svg viewBox="0 0 180 110">
+            <rect x="22" y="20" width="64" height="22" rx="6" fill="none" stroke="#c9a35f" stroke-opacity=".7" stroke-width="1.2"/>
+            <text x="32" y="35" font-family="JetBrains Mono, monospace" font-size="11" fill="#f1ecdf">NVDA</text>
+            <path d="M80 31 L92 31" stroke="#f1ecdf" stroke-opacity=".5" stroke-width="1"/>
+            <rect x="96" y="20" width="62" height="22" rx="6" fill="#c9a35f" fill-opacity=".15" stroke="#c9a35f" stroke-opacity=".7"/>
+            <text x="104" y="35" font-family="JetBrains Mono, monospace" font-size="10" fill="#e6c07a">PRICE ↑</text>
+            <rect x="22" y="58" width="136" height="36" rx="8" fill="none" stroke="#f1ecdf" stroke-opacity=".25" stroke-width="1" stroke-dasharray="3 4"/>
+            <text x="32" y="80" font-family="JetBrains Mono, monospace" font-size="11" fill="#f1ecdf" opacity=".75">target $ 920.00</text>
+          </svg>
+        </div>
+        <h3 class="step-title">Pick a ticker and alert type</h3>
+        <p class="step-copy">The bot walks you through it — type a symbol, choose price, percent, moving average, or volume.</p>
+      </article>
+
+      <article class="step">
+        <span class="step-num">03</span>
+        <div class="step-illust" aria-hidden="true">
+          <!-- illustration: notification firing -->
+          <svg viewBox="0 0 180 110">
+            <defs>
+              <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#7fc996"/>
+                <stop offset="1" stop-color="#7fc996" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <!-- chart -->
+            <polyline points="14,84 32,76 48,80 64,68 80,72 96,58 112,62 128,44 144,50 162,28"
+                      fill="none" stroke="#c9a35f" stroke-width="1.4" stroke-opacity=".85"/>
+            <polyline points="14,84 32,76 48,80 64,68 80,72 96,58 112,62 128,44 144,50 162,28 162,96 14,96"
+                      fill="url(#g3)" opacity=".25"/>
+            <!-- crossing line -->
+            <line x1="14" y1="52" x2="162" y2="52" stroke="#f1ecdf" stroke-opacity=".25" stroke-dasharray="2 4"/>
+            <!-- ping -->
+            <circle cx="128" cy="44" r="4" fill="#e6c07a"/>
+            <circle cx="128" cy="44" r="9" fill="none" stroke="#e6c07a" stroke-opacity=".5"/>
+            <circle cx="128" cy="44" r="14" fill="none" stroke="#e6c07a" stroke-opacity=".22"/>
+          </svg>
+        </div>
+        <h3 class="step-title">Get notified the moment it triggers</h3>
+        <p class="step-copy">Alerts fire in real time — stocks during market hours, crypto around the clock. Only when your conditions are met.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+
+<!-- ───────── ALERT TYPES ───────── -->
+<section class="section" id="alerts">
+  <div class="wrap">
+    <header class="types-head">
+      <h2 class="sec-title">Four ways to <b>read the tape</b>.</h2>
+      <p class="sec-intro">Compose any number of alerts across the same ticker — price, percent, MA crossover, and volume spike — across stocks, ETFs and crypto.</p>
+    </header>
+
+    <div class="types">
+      <!-- 1 PRICE -->
+      <article class="tile">
+        <span class="tile-kind"><span class="idx">01</span>Price cross</span>
+        <h3 class="tile-title">Price targets, up or down</h3>
+        <p class="tile-desc">Notify the instant a ticker prints above or below a level you care about.</p>
+        <div class="tile-eg">
+          <span class="sym">TSLA</span><span class="arrow">crosses</span><span class="val">$ 250.00</span>
+          <span class="muted">·</span><span class="up">↑ up</span>
+        </div>
+        <svg class="tile-spark" viewBox="0 0 230 130" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="0,90 30,80 60,86 90,70 120,76 150,52 180,58 210,30 230,38"
+                    fill="none" stroke="#c9a35f" stroke-opacity=".55" stroke-width="1.3"/>
+          <line x1="0" y1="62" x2="230" y2="62" stroke="#f1ecdf" stroke-opacity=".25" stroke-dasharray="2 4"/>
+        </svg>
+      </article>
+
+      <!-- 2 PERCENT -->
+      <article class="tile">
+        <span class="tile-kind"><span class="idx">02</span>Percent change</span>
+        <h3 class="tile-title">Daily % move from the open</h3>
+        <p class="tile-desc">Catch outsized intraday moves — gappers, fades, and momentum runs — at a threshold you set.</p>
+        <div class="tile-eg">
+          <span class="sym">NVDA</span><span class="arrow">moves</span><span class="up">+5.00%</span>
+          <span class="muted">vs open</span>
+        </div>
+        <svg class="tile-spark" viewBox="0 0 230 130" preserveAspectRatio="none" aria-hidden="true">
+          <g fill="#7fc996" fill-opacity=".55">
+            <rect x="10"  y="72" width="6" height="18"/>
+            <rect x="28"  y="60" width="6" height="30"/>
+            <rect x="46"  y="50" width="6" height="40"/>
+            <rect x="64"  y="40" width="6" height="50"/>
+            <rect x="82"  y="34" width="6" height="56"/>
+            <rect x="100" y="22" width="6" height="68"/>
+          </g>
+          <g fill="#e07a7a" fill-opacity=".35">
+            <rect x="130" y="60" width="6" height="30"/>
+            <rect x="148" y="68" width="6" height="22"/>
+            <rect x="166" y="56" width="6" height="34"/>
+            <rect x="184" y="62" width="6" height="28"/>
+            <rect x="202" y="50" width="6" height="40"/>
+          </g>
+        </svg>
+      </article>
+
+      <!-- 3 MA -->
+      <article class="tile">
+        <span class="tile-kind"><span class="idx">03</span>Moving average</span>
+        <h3 class="tile-title">MA crossovers, 15m → 1mo</h3>
+        <p class="tile-desc">Get pinged when price crosses a moving average across 15m, 1h, 1d, 1wk or 1mo bars — on stocks or crypto.</p>
+        <div class="tile-eg">
+          <span class="sym">ETH</span><span class="arrow">crosses</span><span class="val">50‑day MA</span>
+          <span class="muted">·</span><span class="up">↑</span>
+        </div>
+        <svg class="tile-spark" viewBox="0 0 230 130" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="0,80 25,72 50,78 75,64 100,72 125,56 150,62 175,46 200,52 230,38"
+                    fill="none" stroke="#c9a35f" stroke-opacity=".6" stroke-width="1.3"/>
+          <polyline points="0,68 25,66 50,64 75,62 100,60 125,58 150,56 175,54 200,52 230,50"
+                    fill="none" stroke="#f1ecdf" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <circle cx="186" cy="51" r="3.5" fill="#e6c07a"/>
+        </svg>
+      </article>
+
+      <!-- 4 VOLUME -->
+      <article class="tile">
+        <span class="tile-kind"><span class="idx">04</span>Volume spike</span>
+        <h3 class="tile-title">Volume spikes vs. the average</h3>
+        <p class="tile-desc">Notify when daily volume exceeds N× the trailing average — filter by green or red days.</p>
+        <div class="tile-eg">
+          <span class="sym">BTC</span><span class="arrow">volume</span><span class="val">3× avg</span>
+          <span class="muted">·</span><span class="up">green</span>
+        </div>
+        <svg class="tile-spark" viewBox="0 0 230 130" preserveAspectRatio="none" aria-hidden="true">
+          <g fill="#f1ecdf" fill-opacity=".18">
+            <rect x="8"   y="86" width="8" height="14"/>
+            <rect x="26"  y="82" width="8" height="18"/>
+            <rect x="44"  y="78" width="8" height="22"/>
+            <rect x="62"  y="80" width="8" height="20"/>
+            <rect x="80"  y="84" width="8" height="16"/>
+            <rect x="98"  y="76" width="8" height="24"/>
+            <rect x="116" y="80" width="8" height="20"/>
+            <rect x="134" y="74" width="8" height="26"/>
+            <rect x="152" y="78" width="8" height="22"/>
+            <rect x="170" y="82" width="8" height="18"/>
+          </g>
+          <rect x="194" y="30" width="10" height="70" fill="#e6c07a"/>
+          <line x1="0" y1="64" x2="230" y2="64" stroke="#c9a35f" stroke-opacity=".5" stroke-dasharray="2 3"/>
+        </svg>
+      </article>
+    </div>
+  </div>
+</section>
+
+
+<!-- ───────── TRUST + FAQ ───────── -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <header class="types-head">
+      <h2 class="sec-title">No catch. <em>Honestly.</em></h2>
+    </header>
+
+    <div class="trust-strip">
+      <div class="trust-cell">
+        <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 7h11a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h11"/></svg>
+        <div class="trust-h">Free to start</div>
+        <p class="trust-p">No card, no account. Tap a link and you're in.</p>
+      </div>
+      <div class="trust-cell">
+        <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div class="trust-h">Lives in Telegram</div>
+        <p class="trust-p">No app to install. The bot is just another chat.</p>
+      </div>
+      <div class="trust-cell">
+        <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div class="trust-h">Knows the clock</div>
+        <p class="trust-p">Stocks during US market hours. Crypto, around the clock.</p>
+      </div>
+      <div class="trust-cell">
+        <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        <div class="trust-h">Stocks &amp; crypto</div>
+        <p class="trust-p">NYSE, Nasdaq, AMEX equities and major cryptocurrencies.</p>
+      </div>
+    </div>
+
+    <div class="faq">
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          <span>Is it really free?</span>
+          <span class="plus" aria-hidden="true"></span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          Yes. You can create alerts and receive them with no payment, no card, and no signup. A premium tier exists for power users — you'll see the option inside the bot if you ever want it.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          <span>Which exchanges are supported?</span>
+          <span class="plus" aria-hidden="true"></span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          US‑listed equities and ETFs on NYSE, Nasdaq, and AMEX, plus major cryptocurrencies (BTC, ETH and other top‑cap pairs).
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          <span>How fast are alerts?</span>
+          <span class="plus" aria-hidden="true"></span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          Alerts fire in near real‑time — during US market hours for stocks and ETFs, and 24/7 for crypto. Recurring alerts have a 24‑hour cooldown by default so they don't spam you.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          <span>Can I cancel anytime?</span>
+          <span class="plus" aria-hidden="true"></span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          Yes. Manage or delete any alert directly inside the chat — there is nothing to unsubscribe from.
+        </div></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" aria-expanded="false">
+          <span>Do I need to install anything?</span>
+          <span class="plus" aria-hidden="true"></span>
+        </button>
+        <div class="faq-a"><div class="faq-a-inner">
+          Only Telegram, which most people already have. FinHawk runs entirely inside it — no separate app, no extension, no browser tab to keep open.
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ───────── FINAL CTA ───────── -->
+<section class="finalcta">
+  <img class="hawk-watermark" src="assets/finhawk-crest.png" alt="" aria-hidden="true" />
+  <div class="wrap finalcta-inner">
+    <h2 class="finalcta-title">Your next alert is <em>one tap</em> away.</h2>
+    <a class="btn btn-gold" href="https://t.me/FinHawkBot" target="_blank" rel="noopener">
+      <svg class="paperplane" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 2.7 10.1c-.7.3-.7 1.3 0 1.6l4.8 1.7 1.8 5.6c.2.7 1.2.8 1.6.2l2.4-3.2 4.7 3.4c.6.4 1.4.1 1.6-.6l3.4-15c.2-.7-.6-1.4-1.5-1.3Z" fill="currentColor"/></svg>
+      Open in Telegram
+    </a>
+    <span class="finalcta-sub">@FinHawkBot · t.me/FinHawkBot</span>
+
+    <div class="qr-block">
+      <a class="qr-frame" href="https://t.me/FinHawkBot" target="_blank" rel="noopener" aria-label="Open @FinHawkBot in Telegram">
+        <img src="assets/finhawk-qr.png" alt="QR code linking to @FinHawkBot on Telegram" />
+      </a>
+      <span class="qr-label">Or scan to open on your phone</span>
+    </div>
+  </div>
+</section>
+
+
+</main>
+
+<!-- ───────── FOOTER ───────── -->
+<footer>
+  <div class="wrap">
+    <div class="footer-row">
+      <a class="brand" href="#top" aria-label="FinHawk home">
+        <span class="brand-mark"><img src="assets/finhawk-crest.png" alt="FinHawk" /></span>
+        <span class="brand-name"><span class="fin">Fin</span><span class="hawk">Hawk</span></span>
+      </a>
+      <div class="footer-links">
+        <a href="Terms.html">Terms</a>
+        <a href="Privacy.html">Privacy</a>
+        <a href="https://t.me/FinHawkBot" target="_blank" rel="noopener">Telegram</a>
+      </div>
+      <span>© 2026 FinHawk</span>
+    </div>
+    <p class="disclaimer">
+      FinHawk is not a broker and does not provide brokerage or investment advisory services. Alerts and information shown are for informational purposes only and are not financial advice. Past performance does not guarantee future results.
+    </p>
+  </div>
+</footer>
+
+
+<script>
+// ── Nav backdrop on scroll ────────────────────────────────────────────
+(function(){
+  const nav = document.getElementById('nav');
+  const onScroll = () => {
+    if (window.scrollY > 6) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+})();
+
+// ── FAQ accordion ─────────────────────────────────────────────────────
+document.querySelectorAll('.faq-item').forEach(item => {
+  const btn = item.querySelector('.faq-q');
+  btn.addEventListener('click', () => {
+    const open = item.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+});
+
+// ── Ticker tape: build content and duplicate for seamless loop ────────
+(function(){
+  const items = [
+    ['AAPL',  '200.14',   '+0.92%', 'up'],
+    ['NVDA',  '918.40',   '+2.31%', 'up'],
+    ['BTC',   '102,418',  '+1.74%', 'up'],
+    ['TSLA',  '248.06',   '-1.18%', 'down'],
+    ['SPY',   '524.77',   '+0.34%', 'up'],
+    ['ETH',   '3,842',    '+2.06%', 'up'],
+    ['MSFT',  '432.12',   '+0.61%', 'up'],
+    ['AMD',   '162.55',   '-0.74%', 'down'],
+    ['QQQ',   '447.21',   '+0.48%', 'up'],
+    ['SOL',   '188.40',   '-0.92%', 'down'],
+    ['META',  '496.30',   '+1.07%', 'up'],
+    ['AMZN',  '184.92',   '-0.22%', 'down']
+  ];
+  const track = document.getElementById('tape-track');
+  if (!track) return;
+  const make = () => items.map(([s,p,c,dir]) =>
+    `<span class="tape-item"><span class="tape-sym">${s}</span><span class="tape-px">${p}</span><span class="tape-chg ${dir}">${c}</span></span>`
+  ).join('');
+  track.innerHTML = make() + make();
+})();
+</script>
+
+</body>
+</html>
